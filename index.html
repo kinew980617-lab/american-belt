@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="briefing">
+  <title>讀懂美國的十個「地帶」｜地理分佈、歷史演變與文化飲食導覽</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/scrollama@3.2.0/build/scrollama.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Briefing style tokens */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+      --btn-secondary-border: #c8c4b8;
+
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --tertiary: #785008;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-4: #b84a39;
+      --data-context: #c4bfb2;
+
+      /* Semantic & map tokens */
+      --positive: #2b6e52;
+      --warning: #d99000;
+      --focus: #1f4e5f;
+      --tag-bg: #f5e6c4;
+      --map-land: #ebe7dc;
+      --map-stroke: #ffffff;
+      --map-context-line: #8c877c;
+      --data-1-soft: #dce6ea;
+      --data-2-soft: #faecc8;
+      --data-3-soft: #d9ebe2;
+      --data-4-soft: #f5deda;
+      --error-soft: #fbeae8;
+
+      /* Fonts (CJK listed first per non-Latin rules) */
+      --font-headline: 'Noto Serif TC', 'Source Serif 4', serif;
+      --font-body: 'Noto Sans TC', 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', 'Noto Sans TC', monospace;
+
+      /* Shape & effects */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.06em;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.125rem, 1.35rem + 3.2vw, 3.5rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.375rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.65;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 var(--space-lg);
+      overflow-x: clip;
+    }
+    .page-wrap * { min-width: 0; }
+
+    /* Briefing Dossier Bars & Typography */
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .dossier-bar-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--badge-radius);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .dossier-pill--latin {
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+    }
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0;
+    }
+    .dossier-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .dossier-nav a {
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--secondary);
+      text-decoration: none;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .dossier-nav a:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .hero-section {
+      padding: var(--space-xl) 0 var(--space-xl);
+      border-bottom: var(--card-border);
+    }
+    .hero-title {
+      font-size: var(--display-size);
+      max-width: 24ch;
+      margin-bottom: var(--space-md);
+    }
+    .standfirst {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.55;
+      color: var(--secondary);
+      max-width: 58ch;
+      margin: 0 0 var(--space-xl);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--secondary);
+    }
+    .kpi-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--tertiary);
+      background: var(--tag-bg);
+      padding: 0.125rem var(--space-sm);
+      border-radius: var(--rounded);
+    }
+    .figure-card .value {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: clamp(1.65rem, 1.3rem + 1.1vw, 2.25rem);
+      line-height: 1.15;
+      font-variant-numeric: lining-nums tabular-nums;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+    .figure-card .caption {
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    /* Section Structure */
+    .chapter-section {
+      padding: var(--space-2xl) 0 var(--space-xl);
+    }
+    .section-heading {
+      font-size: var(--headline-size);
+      margin-bottom: var(--space-sm);
+    }
+    .section-lede {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: 0 0 var(--space-xl);
+    }
+
+    /* ══ PIN CORE — Sticky Scrollytelling ══════════════════════════════════ */
+    .scrolly {
+      display: grid;
+      grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .scrolly-graphic {
+      position: sticky;
+      top: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: var(--space-md) 0;
+      margin: 0;
+    }
+    .steps {
+      padding: 10vh 0 24vh;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+    }
+    .step {
+      min-height: 68vh;
+      display: grid;
+      align-content: center;
+    }
+    @media (max-width: 920px) {
+      .scrolly { grid-template-columns: 1fr; gap: var(--space-lg); }
+      .scrolly-graphic {
+        position: static;
+        min-height: auto;
+        padding: 0;
+      }
+      .steps { padding: var(--space-md) 0; gap: var(--space-lg); }
+      .step { min-height: auto; }
+    }
+    /* ══ end PIN CORE ══════════════════════════════════════════════════════ */
+
+    /* Sticky Map Frame */
+    .map-dossier-frame {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .map-frame-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--card-border);
+      padding-bottom: var(--space-sm);
+    }
+    .map-active-title {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .map-active-title h3 {
+      font-size: 1.25rem;
+    }
+    .map-active-en {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      font-weight: 600;
+    }
+    .belt-pill-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .belt-chip {
+      appearance: none;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: 0.35rem 0.6rem;
+      min-height: 44px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .belt-chip:hover {
+      background: var(--surface-container-high);
+    }
+    .belt-chip.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .map-canvas-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .map-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 360px;
+    }
+    .state-path {
+      stroke: var(--map-stroke);
+      stroke-width: 1.1;
+      stroke-linejoin: round;
+      cursor: pointer;
+      transition: fill var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+    .state-path:hover {
+      stroke: var(--on-surface);
+      stroke-width: 1.8;
+    }
+    .state-path.is-hovered {
+      stroke: var(--on-surface);
+      stroke-width: 2;
+    }
+    .map-overlay-label {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 700;
+      fill: var(--on-surface);
+      paint-order: stroke;
+      stroke: var(--surface-container-low);
+      stroke-width: 4px;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+    .map-overlay-sub {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--secondary);
+      paint-order: stroke;
+      stroke: var(--surface-container-low);
+      stroke-width: 3.5px;
+      pointer-events: none;
+    }
+    .map-legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-top: var(--space-xs);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: var(--badge-radius);
+      border: 1px solid var(--outline-variant);
+      display: inline-block;
+    }
+    .state-readout {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 0 0 var(--rounded) var(--rounded);
+      font-size: 0.875rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 54px;
+    }
+    .state-readout-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .mini-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.125rem var(--space-sm);
+      border-radius: var(--badge-radius);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+    }
+
+    /* Step Cards */
+    .step-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      opacity: 0.55;
+      transform: translateY(6px);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .step.is-active .step-card {
+      opacity: 1;
+      transform: none;
+      box-shadow: 0 0 0 1.5px var(--on-surface);
+    }
+    .step-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .step-title {
+      font-size: 1.5rem;
+      margin-bottom: var(--space-xs);
+    }
+    .step-subtitle {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      font-weight: 600;
+      margin-bottom: var(--space-md);
+    }
+    .step-detail-list {
+      display: grid;
+      gap: var(--space-sm);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .step-detail-item {
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-sm);
+      font-size: 0.96rem;
+      line-height: 1.6;
+    }
+    .step-detail-label {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 0.15rem;
+    }
+    .step-highlight-box {
+      margin-top: var(--space-md);
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary-container);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.9rem;
+      color: var(--on-surface);
+    }
+
+    /* Comparative Data Chapter */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+      gap: var(--space-lg);
+      margin-bottom: var(--space-xl);
+    }
+    .chart-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .chart-card h3 {
+      font-size: 1.25rem;
+    }
+    .chart-sub {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 270px;
+      margin-top: var(--space-xs);
+    }
+    .chart-source {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      border-top: var(--card-border);
+      padding-top: var(--space-xs);
+      margin-top: auto;
+    }
+
+    /* Foodways & Culture Cards */
+    .food-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .food-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .food-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--card-border);
+      padding-bottom: var(--space-sm);
+    }
+    .food-metric {
+      font-family: var(--font-headline);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Interactive Explorer & Matrix */
+    .explorer-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-lg);
+      border-radius: var(--rounded);
+      margin-bottom: var(--space-lg);
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+    .field-select, .field-input {
+      appearance: none;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--btn-secondary-border);
+      border-radius: var(--rounded);
+      padding: 0.6rem 2.2rem 0.6rem 0.85rem;
+      min-height: 44px;
+      font-size: 0.95rem;
+      width: 100%;
+    }
+    .select-wrap {
+      position: relative;
+    }
+    .select-arrow {
+      position: absolute;
+      right: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--on-surface-variant);
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .filter-btn {
+      appearance: none;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--btn-secondary-border);
+      border-radius: var(--rounded);
+      padding: 0.5rem 0.85rem;
+      min-height: 44px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .filter-btn:hover { background: var(--surface-container-high); }
+    .filter-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .state-profile-panel {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+    }
+    .state-profile-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--card-border);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .belt-directory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .directory-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .directory-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .directory-card h4 {
+      font-size: 1.15rem;
+    }
+
+    /* Comparison Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      margin-top: var(--space-lg);
+    }
+    table.dossier-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+    table.dossier-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--section-rule);
+      background: var(--surface-container);
+      white-space: nowrap;
+    }
+    table.dossier-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--card-border);
+      vertical-align: top;
+    }
+    table.dossier-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Interactive Quiz Diagnostic */
+    .quiz-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      max-width: 820px;
+    }
+    .quiz-progress-bar {
+      height: 6px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      margin: var(--space-sm) 0 var(--space-md);
+    }
+    .quiz-progress-fill {
+      height: 100%;
+      background: var(--secondary);
+      width: 20%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .quiz-options {
+      display: grid;
+      gap: var(--space-sm);
+      margin: var(--space-md) 0;
+    }
+    .quiz-option-btn {
+      appearance: none;
+      text-align: left;
+      background: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--btn-secondary-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .quiz-option-btn:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .quiz-option-btn.is-correct {
+      background: var(--data-3-soft);
+      box-shadow: inset 4px 0 0 var(--positive);
+      font-weight: 600;
+    }
+    .quiz-option-btn.is-wrong {
+      background: var(--error-soft);
+      box-shadow: inset 4px 0 0 var(--error);
+    }
+    .quiz-feedback {
+      background: var(--surface-container);
+      border-left: 3px solid var(--secondary);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.93rem;
+      margin-bottom: var(--space-md);
+    }
+    .quiz-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .btn-primary {
+      appearance: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: 0.55rem 1.15rem;
+      min-height: 44px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary {
+      appearance: none;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--btn-secondary-border);
+      border-radius: var(--rounded);
+      padding: 0.55rem 1.15rem;
+      min-height: 44px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: var(--surface-container); }
+
+    /* Aside / Footer */
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-lg);
+      border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
+      margin: var(--space-2xl) 0 var(--space-2xl);
+    }
+    .aside-box h3 {
+      font-size: 1.15rem;
+      margin-bottom: var(--space-xs);
+    }
+    .aside-box p {
+      margin: var(--space-xs) 0;
+      font-size: 0.92rem;
+      color: var(--on-surface-variant);
+      max-width: 75ch;
+    }
+
+    /* Mobile adaptations */
+    @media (max-width: 640px) {
+      .page-wrap { padding: 0 var(--space-md); }
+      .compare-grid { grid-template-columns: 1fr; }
+      .map-canvas-wrap, .map-svg { min-height: 260px; }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <!-- Opening Header -->
+    <header class="hero-section">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill dossier-pill--latin">BRIEFING</span>
+          <span class="dossier-meta">美國區域地理檔案 · 10大文化與經濟地帶</span>
+        </div>
+        <nav class="dossier-nav" aria-label="章節導覽">
+          <a href="#map-tour">互動地圖巡禮</a>
+          <a href="#data-shifts">板塊消長對照</a>
+          <a href="#state-explorer">州別重疊查詢</a>
+          <a href="#quiz-section">地帶知識快篩</a>
+        </nav>
+      </div>
+
+      <h1 class="hero-title">從生鏽的工廠到果凍之州：讀懂美國的十個「地帶」</h1>
+      <p class="standfirst">
+        每次美國大選、人口普查或走進北美亞洲超市的米櫃，背後都牽動著無形的地理版圖。這些沒有明確行政邊界的「地帶」（Belts），記錄了工業興衰、空調與公路帶來的南遷、世代信仰轉向，以及土地與餐桌的百年演變。
+      </p>
+
+      <div class="kpi-grid">
+        <article class="figure-card">
+          <div class="kpi-head">
+            <span class="index-num">01 / 國會席次消長</span>
+            <span class="kpi-tag">鐵鏽帶 vs 陽光帶</span>
+          </div>
+          <div class="value">6 / 7 州</div>
+          <p class="caption">2020 年普查共 7 州減少國會席次，除加州外，其餘 6 州全在鐵鏽帶；2022–2023 人口增幅前 10 大城市則有 9 個在陽光帶。</p>
+        </article>
+
+        <article class="figure-card">
+          <div class="kpi-head">
+            <span class="index-num">02 / 信仰光譜移動</span>
+            <span class="kpi-tag">聖經帶 vs 不信教帶</span>
+          </div>
+          <div class="value">16% → 26%</div>
+          <p class="caption">2006 至 2022 年全美不信教人口比例躍升 10 個百分點，18–29 歲青年更達 38%；佛蒙特州高達 75% 成年人極少上教堂。</p>
+        </article>
+
+        <article class="figure-card">
+          <div class="kpi-head">
+            <span class="index-num">03 / 穀倉與米袋版圖</span>
+            <span class="kpi-tag">玉米帶與大米帶</span>
+          </div>
+          <div class="value">近 60% / 500萬噸</div>
+          <p class="caption">愛荷華等中北 4 州囊括全美近 60% 玉米產量；南方「大米之州」阿肯色年產 500 萬噸長秈米，卻少見於亞超。</p>
+        </article>
+
+        <article class="figure-card">
+          <div class="kpi-head">
+            <span class="index-num">04 / 氣候與社群烙印</span>
+            <span class="kpi-tag">雪帶與果凍帶</span>
+          </div>
+          <div class="value">150+ 公分</div>
+          <p class="caption">五大湖大湖效應為雪帶帶來年均逾 150 公分降雪；猶他州參議院甚至正式立法，將 Jell-O 果凍定為官方最愛零食。</p>
+        </article>
+      </div>
+    </header>
+
+    <!-- Chapter 1: Sticky Scrollytelling Interactive Map -->
+    <section class="chapter-section" id="map-tour">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">01 · 地圖巡禮</span>
+          <span class="dossier-meta">十大地帶空間分佈、歷史轉折與飲食文化</span>
+        </div>
+      </div>
+      <h2 class="section-heading">十張重疊的美國地圖：隨著捲動逐一顯影</h2>
+      <p class="section-lede">
+        美國的「地帶」多數源自記者、學者或民間觀察，邊界隨時代伸縮。向下捲動右側卡片，左側地圖將即時切換該地帶的核心與延伸州份；您也可以直接點擊上方地帶按鈕，或將游標移至地圖上的任一州，查看該州究竟橫跨了多少個「地帶」。
+      </p>
+
+      <div class="scrolly">
+        <figure class="scrolly-graphic" aria-label="美國十大地帶互動向量地圖">
+          <div class="map-dossier-frame">
+            <div class="map-frame-header">
+              <div class="map-active-title">
+                <span class="index-num" id="map-step-idx">01 / 10</span>
+                <h3 id="map-belt-title">鐵鏽帶</h3>
+                <span class="map-active-en" id="map-belt-en">Rust Belt</span>
+              </div>
+              <span class="kpi-tag" id="map-belt-category">經濟與政治版圖</span>
+            </div>
+
+            <div class="belt-pill-strip" id="belt-pill-strip" role="group" aria-label="快速切換十大地帶"></div>
+
+            <div class="map-canvas-wrap">
+              <svg id="us-belts-svg" class="map-svg" viewBox="0 0 975 610" role="img" aria-label="美國各州地帶分佈向量地圖">
+                <g id="map-states-layer"></g>
+                <g id="map-annotations-layer" aria-hidden="true"></g>
+              </svg>
+            </div>
+
+            <div class="map-legend-bar">
+              <div class="legend-items">
+                <span class="legend-item"><span class="legend-swatch" id="legend-core-swatch"></span>核心區域</span>
+                <span class="legend-item"><span class="legend-swatch" id="legend-ext-swatch"></span>廣義／延伸區域</span>
+                <span class="legend-item"><span class="legend-swatch" id="legend-other-swatch"></span>非屬此地帶</span>
+              </div>
+              <span class="dossier-meta">資料來源：US Census 向量邊界</span>
+            </div>
+
+            <div class="state-readout" id="state-readout" aria-live="polite">
+              <span id="state-readout-name">移動游標或點擊任一州，查看該州重疊的所有地帶</span>
+              <div class="state-readout-badges" id="state-readout-badges"></div>
+            </div>
+          </div>
+        </figure>
+
+        <div class="steps" id="steps"></div>
+      </div>
+    </section>
+
+    <!-- Chapter 2: Comparative Data & Foodways -->
+    <section class="chapter-section" id="data-shifts">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">02 · 數據與文化對照</span>
+          <span class="dossier-meta">人口遷移、信仰轉折與餐桌品種差異</span>
+        </div>
+      </div>
+      <h2 class="section-heading">不只是地理名詞：推動美國變遷的三組結構張力</h2>
+      <p class="section-lede">
+        這十個地帶之所以重要，在於它們經常成對出現、彼此拉鋸——從北方工業衰退與南方空調崛起的人口大遷徙，到老派福音派堡壘與年輕世代世俗化的對比，再到北美超市裡兩種截然不同的稻米。
+      </p>
+
+      <div class="compare-grid">
+        <article class="chart-card">
+          <h3>信仰板塊位移：2006–2022 美國宗教結構變化</h3>
+          <p class="chart-sub">福音派基督徒佔比持續下滑，而無宗教信仰人口（尤其 18–29 歲青年）在過去數十年間急遽攀升。</p>
+          <div class="chart-box">
+            <canvas id="religion-chart" aria-label="2006至2022年美國福音派與不信教人口比例變化圖"></canvas>
+          </div>
+          <div class="chart-source">數據整理自皮尤（Pew）調查與美國人口普查局 2024 年宗教參與統計（佛蒙特州 75% 成年人極少或從不去教堂）。</div>
+        </article>
+
+        <article class="chart-card">
+          <h3>穀倉與米袋：美國兩大稻米產區與玉米帶核心對比</h3>
+          <p class="chart-sub">南方阿肯色州年產量是加州的 2.5 倍，但華人超市卻幾乎全被加州米佔領；中北 4 州則獨攬近六成玉米產量。</p>
+          <div class="chart-box">
+            <canvas id="agriculture-chart" aria-label="阿肯色州與加州大米產量對比圖"></canvas>
+          </div>
+          <div class="chart-source">數據整理自美國農業產區統計口述紀錄：阿肯色州約 500 萬噸／年、加州約 200 萬噸／年；玉米帶核心 4 州佔全美近 60%。</div>
+        </article>
+      </div>
+
+      <div class="food-grid">
+        <article class="food-card">
+          <div class="food-card-top">
+            <span class="index-num">文化與飲食 A</span>
+            <span class="kpi-tag">大米帶 vs 加州</span>
+          </div>
+          <h3>為什麼亞超買不到阿肯色的米？</h3>
+          <div class="food-metric">長秈米 vs 中短粒米</div>
+          <p>
+            阿肯色州為首的南方「大米帶」以種植<strong>長粒米</strong>為主，煮熟後顆粒乾鬆、不易黏連，最適合搭配美式燉菜與南方料理；加州則主產<strong>中粒與短粒米</strong>，米質較黏糯香甜，契合亞洲飲食習慣，因此紅國寶、黃國寶、錦米等品牌全來自加州。
+          </p>
+        </article>
+
+        <article class="food-card">
+          <div class="food-card-top">
+            <span class="index-num">文化與飲食 B</span>
+            <span class="kpi-tag">果凍帶（猶他州）</span>
+          </div>
+          <h3>州參議院立法認證的零食：Jell-O</h3>
+          <div class="food-metric">2001 年官方決議</div>
+          <p>
+            1897 年 Jell-O 推出時恰逢猶他州加入聯邦隔年，猶他長年穩居全美人均果凍消費冠軍。儘管年輕世代未必買單這個刻板印象，猶他州參議院仍在 2001 年正式通過決議，將果凍定為「猶他州最受喜愛的零食」，象徵家庭聚會與教會社群的溫馨記憶。
+          </p>
+        </article>
+
+        <article class="food-card">
+          <div class="food-card-top">
+            <span class="index-num">歷史雙義 C</span>
+            <span class="kpi-tag">黑色帶與棉花帶</span>
+          </div>
+          <h3>土地的黑色，與歷史未曾抹去的印記</h3>
+          <div class="food-metric">50%+ 非裔多數郡</div>
+          <p>
+            1890 年代出現的「黑色帶」既指肥沃的黑土，也指曾遍佈棉花與菸草種植園的黑人奴隸。1793 年軋棉機發明後「棉花帶」向西狂飆；雖歷經二戰後農業機械化與大遷徙，2020 年普查仍有許多郡縣維持過半非裔人口比例。
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Chapter 3: Interactive State Overlap Explorer & Directory -->
+    <section class="chapter-section" id="state-explorer">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">03 · 交叉檢索工具</span>
+          <span class="dossier-meta">州別重疊檔案與十大地帶總表</span>
+        </div>
+      </div>
+      <h2 class="section-heading">一個州，多重身份：地帶交會查詢器</h2>
+      <p class="section-lede">
+        美國許多州同時被歸入三到四個地帶——例如俄亥俄州既是工業「鐵鏽帶」、也是大雪紛飛的「雪帶」與肥沃的「玉米帶」；德州則橫跨陽光、聖經、棉花與大米四大版圖。選擇任一州份或按主題篩選，檢視背後的原因。
+      </p>
+
+      <div class="explorer-controls">
+        <div class="field-group">
+          <label class="field-label" for="state-select">選擇美國州份（檢視所屬重疊地帶）</label>
+          <div class="select-wrap">
+            <select id="state-select" class="field-select" onchange="onSelectState(this.value)"></select>
+            <i data-lucide="chevron-down" class="select-arrow" width="18" height="18" aria-hidden="true"></i>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">依主題篩選十大地帶目錄</span>
+          <div class="filter-pills" id="category-filters" role="group" aria-label="地帶主題篩選">
+            <button type="button" class="filter-btn is-active" data-cat="all" onclick="filterDirectory('all')">全部 (10)</button>
+            <button type="button" class="filter-btn" data-cat="economy" onclick="filterDirectory('economy')">經濟與人口</button>
+            <button type="button" class="filter-btn" data-cat="belief" onclick="filterDirectory('belief')">信仰與社群</button>
+            <button type="button" class="filter-btn" data-cat="land" onclick="filterDirectory('land')">氣候與農業</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="state-profile-panel" id="state-profile-panel" aria-live="polite"></div>
+
+      <div class="belt-directory-grid" id="belt-directory-grid"></div>
+
+      <div class="table-wrap">
+        <table class="dossier-table" aria-label="美國十大地帶總覽對照表">
+          <thead>
+            <tr>
+              <th>編號與名稱</th>
+              <th>核心州份／地區</th>
+              <th>關鍵歷史起點</th>
+              <th>代表性數據或文化特徵</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Chapter 4: Quick Knowledge Check -->
+    <section class="chapter-section" id="quiz-section">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">04 · 探索檢核</span>
+          <span class="dossier-meta">五道情境問題測試你的美國地帶直覺</span>
+        </div>
+      </div>
+      <h2 class="section-heading">地帶知識快篩</h2>
+      <p class="section-lede">
+        讀完十大地帶的地理與文化密碼後，試著用五個真實細節檢驗看看：從超市白米產地到國會席次變化，你掌握了多少？
+      </p>
+
+      <div class="quiz-card" id="quiz-card">
+        <div class="dossier-bar">
+          <span class="index-num" id="quiz-counter">第 1 / 5 題</span>
+          <span class="dossier-meta" id="quiz-score-badge">目前答對：0 題</span>
+        </div>
+        <div class="quiz-progress-bar">
+          <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+        </div>
+        <h3 id="quiz-question" style="font-size: 1.25rem; margin-bottom: var(--space-sm);">題目載入中…</h3>
+        <div class="quiz-options" id="quiz-options"></div>
+        <div class="quiz-feedback" id="quiz-feedback" hidden></div>
+        <div class="quiz-actions">
+          <button type="button" class="btn-secondary" id="quiz-restart-btn" onclick="restartQuiz()">重新開始測驗</button>
+          <button type="button" class="btn-primary" id="quiz-next-btn" onclick="nextQuizQuestion()" disabled>下一題</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sources & Notes -->
+    <aside class="aside-box" aria-label="資料來源與編註說明">
+      <h3>編註與資料來源說明</h3>
+      <p>
+        1. <strong>邊界界定原則</strong>：美國各「地帶」（Belts）多為人文、經濟、氣候或宗教統計上的通稱，並無嚴格法律行政邊界；同一州份常因歷史與地形特徵同時跨越多個地帶（如棉花帶與黑色帶在歷史上高度重合，而雪帶與鐵鏽帶皆圍繞五大湖區展開）。
+      </p>
+      <p>
+        2. <strong>內容來源</strong>：本導覽之地理分佈、歷史脈絡、飲食軼事與統計數據，整理自 YouTube 頻道「美國攻略」專題解析（《美國常見的 10 個「地帶」｜銹帶/聖經帶/陽光帶/米帶/果凍帶等》），並引用皮尤（Pew）民調與美國人口普查局（US Census）公開數據；互動地圖幾何資料採用公開領域之 US Census / us-atlas 10m Albers 向量圖資。
+      </p>
+    </aside>
+  </div>
+
+  <script>
+    // ── Theme Tokens Reader (zero raw hex in JS) ─────────────────────────────
+    const CSS_ROOT = getComputedStyle(document.documentElement);
+    function tok(name) {
+      return CSS_ROOT.getPropertyValue(name).trim();
+    }
+
+    const PALETTE = {
+      d1: tok('--data-1'),
+      d1Soft: tok('--data-1-soft'),
+      d2: tok('--data-2'),
+      d2Soft: tok('--data-2-soft'),
+      d3: tok('--data-3'),
+      d3Soft: tok('--data-3-soft'),
+      d4: tok('--data-4'),
+      d4Soft: tok('--data-4-soft'),
+      ink: tok('--primary'),
+      inkSoft: tok('--surface-container-high'),
+      land: tok('--map-land'),
+      context: tok('--data-context'),
+      muted: tok('--on-surface-variant'),
+      bg: tok('--background'),
+      card: tok('--surface-container-low'),
+      tertiary: tok('--tertiary')
+    };
+
+    // ── US State Traditional Chinese Dictionary ──────────────────────────────
+    const STATE_ZH = {
+      'Alabama': `阿拉巴馬州`, 'Alaska': `阿拉斯加州`, 'Arizona': `亞利桑那州`,
+      'Arkansas': `阿肯色州`, 'California': `加州`, 'Colorado': `科羅拉多州`,
+      'Connecticut': `康乃狄克州`, 'Delaware': `德拉瓦州`, 'District of Columbia': `華盛頓哥倫比亞特區`,
+      'Florida': `佛羅里達州`, 'Georgia': `喬治亞州`, 'Hawaii': `夏威夷州`,
+      'Idaho': `愛達荷州`, 'Illinois': `伊利諾州`, 'Indiana': `印第安納州`,
+      'Iowa': `愛荷華州`, 'Kansas': `堪薩斯州`, 'Kentucky': `肯塔基州`,
+      'Louisiana': `路易斯安那州`, 'Maine': `緬因州`, 'Maryland': `馬里蘭州`,
+      'Massachusetts': `麻薩諸塞州`, 'Michigan': `密歇根州`, 'Minnesota': `明尼蘇達州`,
+      'Mississippi': `密西西比州`, 'Missouri': `密蘇里州`, 'Montana': `蒙大拿州`,
+      'Nebraska': `內布拉斯加州`, 'Nevada': `內華達州`, 'New Hampshire': `新罕布夏州`,
+      'New Jersey': `紐澤西州`, 'New Mexico': `新墨西哥州`, 'New York': `紐約州`,
+      'North Carolina': `北卡羅來納州`, 'North Dakota': `北達科他州`, 'Ohio': `俄亥俄州`,
+      'Oklahoma': `奧克拉荷馬州`, 'Oregon': `俄勒岡州`, 'Pennsylvania': `賓夕法尼亞州`,
+      'Rhode Island': `羅德島州`, 'South Carolina': `南卡羅來納州`, 'South Dakota': `南達科他州`,
+      'Tennessee': `田納西州`, 'Texas': `德克薩斯州`, 'Utah': `猶他州`,
+      'Vermont': `佛蒙特州`, 'Virginia': `維吉尼亞州`, 'Washington': `華盛頓州`,
+      'West Virginia': `西維吉尼亞州`, 'Wisconsin': `威斯康辛州`, 'Wyoming': `懷俄明州`
+    };
+
+    // ── 10 US Belts Grounded Dataset ─────────────────────────────────────────
+    const BELTS = [
+      {
+        id: `rust`,
+        num: `01`,
+        zh: `鐵鏽帶`,
+        en: `Rust Belt`,
+        category: `economy`,
+        categoryLabel: `經濟與政治版圖`,
+        color: PALETTE.d4,
+        softColor: PALETTE.d4Soft,
+        coreStates: [`Pennsylvania`, `Ohio`, `Indiana`, `Illinois`, `Michigan`],
+        extendedStates: [`New York`, `Wisconsin`, `West Virginia`, `Kentucky`, `New Jersey`, `Missouri`],
+        geoText: `位於美國東北部與中西部，核心涵蓋賓夕法尼亞、俄亥俄、印第安納、伊利諾與密歇根下半島；廣義延伸至紐約州西部、威斯康辛東南部，以及西維吉尼亞、肯塔基、紐澤西與密蘇里部分地區。`,
+        historyText: `1970 年以前曾是美國鋼鐵、採礦與汽車工業中心，被稱為「鋼鐵帶」（Steel Belt）。1980 年代後傳統製造業衰落與人口外流，工廠與煙囪無人維護而生鏽，遂獲「鐵鏽帶」之名。`,
+        cultureText: `深厚的藍領工會與製造業小鎮文化，飲食偏向紮實飽足的工業城鎮移民家常菜（如中西部肉派、香腸與五大湖區啤酒文化）。每次美國大選皆為決定勝負的關鍵搖擺州聚落。`,
+        highlight: `2020 年人口普查減少國會席次的 7 個州之中，除了加州之外，其餘 6 個州全數位於鐵鏽帶。`,
+        era: `1970 年前稱鋼鐵帶；1980 年代後衰落`,
+        keyFact: `2020 普查 7 減席州佔 6 席；總統大選關鍵搖擺區`,
+        annotation: { lon: -83.5, lat: 41.2, text: `五大湖重工業核心`, sub: `1980s 後製造業外移` }
+      },
+      {
+        id: `sun`,
+        num: `02`,
+        zh: `陽光帶`,
+        en: `Sun Belt`,
+        category: `economy`,
+        categoryLabel: `人口遷移與氣候`,
+        color: PALETTE.d2,
+        softColor: PALETTE.d2Soft,
+        coreStates: [`California`, `Arizona`, `New Mexico`, `Texas`, `Louisiana`, `Mississippi`, `Alabama`, `Georgia`, `Florida`, `South Carolina`],
+        extendedStates: [`Nevada`, `North Carolina`, `Tennessee`, `Arkansas`, `Oklahoma`],
+        geoText: `大致橫跨北緯 36 度以南的美國南方地帶，從西海岸的南加州、亞利桑那州出發，貫穿德州與深南地區，一路延伸至大西洋岸的佛羅里達州。`,
+        historyText: `二戰後人口高速成長，關鍵推手是 1960 年代空調普及至一般民宅（克服夏季酷熱）與州際公路通車。近年受惠於嬰兒潮世代退休與遠距工作興起，再度吸引大量北方人口南移。`,
+        cultureText: `戶外休閒、汽車通勤與高成長都會區文化並存，融合墨西哥邊境風味、德州烤肉與陽光度假生活型態，與北方衰落的鐵鏽帶形成強烈對照。`,
+        highlight: `亞利桑那州年均擁有多達 300 個晴天；2022–2023 年全美人口增幅前 10 大城市有 9 個位於陽光帶。`,
+        era: `二戰後起飛；1960 年代空調與公路普及`,
+        keyFact: `2022–2023 全美增幅前 10 城佔 9 座；亞利桑那 300 晴天`,
+        annotation: { lon: -102.0, lat: 32.5, text: `約 36°N 以南陽光走廊`, sub: `空調普及與人口南遷` }
+      },
+      {
+        id: `bible`,
+        num: `03`,
+        zh: `聖經帶`,
+        en: `Bible Belt`,
+        category: `belief`,
+        categoryLabel: `信仰與社會傳統`,
+        color: PALETTE.d1,
+        softColor: PALETTE.d1Soft,
+        coreStates: [`Alabama`, `Arkansas`, `Georgia`, `Kentucky`, `Louisiana`, `Mississippi`, `North Carolina`, `South Carolina`, `Oklahoma`, `Tennessee`, `West Virginia`],
+        extendedStates: [`Texas`, `Florida`, `Virginia`, `Missouri`],
+        geoText: `集中於美國南部特別是深南地區（Deep South），包含阿拉巴馬、阿肯色、喬治亞、肯塔基、路易斯安那、密西西比、南北卡、奧克拉荷馬、田納西與西維吉尼亞，並外溢至德州東北部、佛州北部、維吉尼亞中西部及密蘇里大部分地區。`,
+        historyText: `「Bible Belt」一詞由美國記者孟肯（H. L. Mencken）於 1924 年提出，源於當地早期的鄉村社群結構與 19 世紀興起的福音派復興運動，奠定了保守福音派基督教的深厚影響力。`,
+        cultureText: `教堂禮拜是週末社群生活的核心，與傳統美國南方家常料理（Soul Food、炸雞、玉米麵包、甜茶與教會聚餐文化）緊密相連，社會價值觀偏重家庭與傳統信仰。`,
+        highlight: `皮尤（Pew）調查顯示密西西比州將聖經視為字面神諭的比例居全美之冠，而新英格蘭的佛蒙特與新罕布夏州僅約 15%。`,
+        era: `19 世紀福音運動；1924 年正式命名`,
+        keyFact: `密西西比州字面信仰比例居全美最高`,
+        annotation: { lon: -87.8, lat: 33.6, text: `深南福音派核心`, sub: `1924 年孟肯提出` }
+      },
+      {
+        id: `unchurched`,
+        num: `04`,
+        zh: `不信教帶`,
+        en: `Unchurched Belt`,
+        category: `belief`,
+        categoryLabel: `世俗化與世代變遷`,
+        color: PALETTE.d3,
+        softColor: PALETTE.d3Soft,
+        coreStates: [`Washington`, `Oregon`, `California`, `Nevada`, `Alaska`, `Vermont`, `New Hampshire`, `Maine`, `Massachusetts`],
+        extendedStates: [`Rhode Island`, `Connecticut`],
+        geoText: `最初於 1985 年指教會成員比例偏低的西岸加州、俄勒岡與華盛頓三州；如今宗教參與率最低的區域擴大涵蓋東北部新英格蘭地區、西北部三州、內華達州，以及遙遠的阿拉斯加州。`,
+        historyText: `1985 年學界提出此詞後，美國宗教版圖出現顯著板塊移動：2006 至 2022 年間，福音派信徒由 23% 降至 14%，不信教人口則從 16% 攀升至 26%。`,
+        cultureText: `多元世俗化、重視個人探索與自然戶外精神生活；在西北部與新英格蘭表現為高度獨立的咖啡館、精釀啤酒、農夫市集與重視在地永續的飲食風氣。`,
+        highlight: `18–29 歲青年不信教比例從 1986 年的 10% 暴增至 2022 年的 38%；2024 年普查顯示佛蒙特州有 75% 成年人極少或從不去教堂。`,
+        era: `1985 年提出；2006–2022 加速世俗化`,
+        keyFact: `佛蒙特 75% 成年人不常赴教堂；青年不信教達 38%`,
+        annotation: { lon: -120.5, lat: 45.2, text: `太平洋西北與新英格蘭雙極`, sub: `佛蒙特州 75% 極少赴教堂` }
+      },
+      {
+        id: `jello`,
+        num: `05`,
+        zh: `果凍帶`,
+        en: `Jell-O Belt`,
+        category: `belief`,
+        categoryLabel: `社群文化與飲食`,
+        color: PALETTE.d2,
+        softColor: PALETTE.d2Soft,
+        coreStates: [`Utah`],
+        extendedStates: [`Idaho`, `Nevada`, `California`, `Arizona`, `Wyoming`],
+        geoText: `摩門教徒最集中的區域，又稱「摩門走廊」（Mormon Corridor），以猶他州為大本營，向鄰近的內華達、加州東南部、亞利桑那北部及愛達荷南部延伸。`,
+        historyText: `Jell-O 果凍於 1897 年推出（猶他州加入美國聯邦隔年），猶他長年居全美人均消費果凍之冠。1996 年《鹽湖雜誌》稱猶他為「果凍州」，2001 年猶他州參議院更正式通過法案將其定為官方最愛零食。`,
+        cultureText: `雖部分年輕世代對愛吃果凍的刻板印象並不以為然，但果凍沙拉與甜點早已深度融入摩門社群大家庭聚會、教會聯誼與節慶餐桌，展現重視家庭娛樂的飲食記憶。`,
+        highlight: `猶他州參議院曾罕見以決議案背書：「鑑於在猶他各地聚會活動中果凍皆為最愛，特此宣布 Jell-O 為猶他州民最喜愛之零食。」`,
+        era: `1897 Jell-O 問世；2001 州參院立法認定`,
+        keyFact: `猶他全美人均果凍消費最高，獲立法定為官方零食`,
+        annotation: { lon: -111.7, lat: 39.4, text: `猶他州「摩門走廊」`, sub: `全美人均果凍消費第一` }
+      },
+      {
+        id: `black`,
+        num: `06`,
+        zh: `黑色帶`,
+        en: `Black Belt`,
+        category: `land`,
+        categoryLabel: `族群歷史與土壤`,
+        color: PALETTE.ink,
+        softColor: PALETTE.inkSoft,
+        coreStates: [`Louisiana`, `Alabama`, `Mississippi`, `Georgia`, `South Carolina`, `North Carolina`],
+        extendedStates: [`Virginia`],
+        geoText: `從路易斯安那州橫跨阿拉巴馬、密西西比、喬治亞、南北卡羅來納，一路延續至維吉尼亞州南部的部分郡縣。`,
+        historyText: `「黑色帶」早在 1890 年代即開始使用，帶有雙重意義：當地擁有極為肥沃的黑色土壤，同時歷史上曾是聚集大量黑人奴隸的棉花與菸草種植園核心。二戰後農業機械化迫使大批非裔勞工向中西部城市「大遷徙」。`,
+        cultureText: `孕育藍調（Blues）、爵士與靈魂樂的沃土，飲食則深刻融合西非料理智慧與美國南方物產（秋葵、羽衣甘藍、黑眼豆與慢火燉煮風味），在歷史創傷中淬鍊出深厚文化認同。`,
+        highlight: `儘管曾發生大規模人口北遷，2020 年人口普查仍顯示該區許多郡縣的非裔人口維持超過 50% 的多數地位。`,
+        era: `1890 年代定名；二戰後機械化引發北遷`,
+        keyFact: `2020 普查當地仍有多郡非裔人口佔比超過 50%`,
+        annotation: { lon: -86.6, lat: 32.5, text: `黑土帶與歷史種植園廊道`, sub: `2020 多郡非裔仍逾 50%` }
+      },
+      {
+        id: `cotton`,
+        num: `07`,
+        zh: `棉花帶`,
+        en: `Cotton Belt`,
+        category: `land`,
+        categoryLabel: `農業經濟變遷`,
+        color: PALETTE.d4,
+        softColor: PALETTE.d4Soft,
+        coreStates: [`South Carolina`, `North Carolina`, `Georgia`, `Alabama`, `Mississippi`, `Louisiana`, `Texas`, `Arkansas`, `Tennessee`],
+        extendedStates: [`Florida`, `Virginia`, `Oklahoma`],
+        geoText: `早期僅限於南北卡羅來納與喬治亞沿海平原；1793 年軋棉機發明後急遽向西擴張，西抵德州、南至佛羅里達、北至維吉尼亞，地理範圍與黑色帶高度重疊。`,
+        historyText: `19 世紀末至 20 世紀初以棉花為絕對核心經濟作物，依賴種植園奴隸制與溫暖濕潤氣候。1793 年軋棉機令抗逆性更強的短纖維棉變得有利可圖；直到 20 世紀因土壤衰竭、蟲害、合成纖維與中印等國競爭而衰退，農地轉作玉米、小麥、大豆、畜牧與林業。`,
+        cultureText: `留下綿延百年的鄉鎮節慶與農業合作社記憶，今日南方農業轉趨多元，餐桌上除了傳統玉米與豆類，也結合林業與牧業發展出豐富的南方牧場與烤肉飲食版圖。`,
+        highlight: `1793 年軋棉機徹底改寫南方版圖，使短纖維棉從沿海平原一路推進至德州廣袤土地。`,
+        era: `1793 軋棉機催生擴張；20 世紀轉型多元農林`,
+        keyFact: `曾與黑色帶高度重疊，現已轉向大豆、玉米與畜牧`,
+        annotation: { lon: -91.5, lat: 33.8, text: `1793 軋棉機後向西擴張`, sub: `20 世紀轉作大豆與畜牧` }
+      },
+      {
+        id: `snow`,
+        num: `08`,
+        zh: `雪帶`,
+        en: `Snow Belt`,
+        category: `land`,
+        categoryLabel: `氣候現象與冬季`,
+        color: PALETTE.d1,
+        softColor: PALETTE.d1Soft,
+        coreStates: [`Michigan`, `Ohio`, `Pennsylvania`, `New York`],
+        extendedStates: [`Wisconsin`, `Maine`, `New Hampshire`, `Vermont`, `Massachusetts`, `Connecticut`, `Rhode Island`, `New Jersey`],
+        geoText: `又稱「霜凍帶」（Frost Belt）。狹義指五大湖周邊的密歇根州，以及俄亥俄、賓夕法尼亞與紐約三州北部；廣義則包含整個新英格蘭地區與中大西洋地區。`,
+        historyText: `氣候成因極為明確——「大湖效應」（Lake-effect snow）：冬季乾冷空氣吹過相對較暖的五大湖面時大量吸收水氣，移動至內陸遇冷便化為強勁降雪，使克里夫蘭等湖岸城市承受刺骨寒風與積雪。`,
+        cultureText: `塑造出耐寒互助的湖區城鎮性格，飲食文化講求高熱量與暖胃料理（熱濃湯、波蘭水餃 Pierogi、起司鍋物與冬季室內聚會文化），在漫長冬季裡維繫社區溫度。`,
+        highlight: `雪帶冬季平均降雪量可達 150 公分以上，克里夫蘭等五大湖岸城市更是大湖效應的經典代表。`,
+        era: `五大湖水文與冬季寒流長年機制`,
+        keyFact: `冬季平均降雪量 150 公分以上，主因為大湖效應`,
+        annotation: { lon: -81.7, lat: 41.6, text: `五大湖「大湖效應」降雪區`, sub: `克里夫蘭等地年雪逾 150 cm` }
+      },
+      {
+        id: `corn`,
+        num: `09`,
+        zh: `玉米帶`,
+        en: `Corn Belt`,
+        category: `land`,
+        categoryLabel: `中北部核心糧倉`,
+        color: PALETTE.d2,
+        softColor: PALETTE.d2Soft,
+        coreStates: [`Iowa`, `Illinois`, `Nebraska`, `Minnesota`],
+        extendedStates: [`Indiana`, `Ohio`, `South Dakota`, `North Dakota`, `Missouri`, `Kentucky`, `Kansas`],
+        geoText: `以愛荷華州為核心的中北部大平原；廣義範圍西至南北達科他州、南抵密蘇里與肯塔基州、東至俄亥俄州。`,
+        historyText: `擁有大片平坦地形、深厚黑土與充沛夏季雨熱條件。早在歐洲殖民者抵達美洲之前，當地原住民便已在此長期耕作玉米，是歷史最悠久的北美農業核心。`,
+        cultureText: `州郡博覽會（State Fair）、農場家族傳統以及高度集約的畜牧與食品加工產業。從烤甜玉米、玉米麵包到玉米餵養的牛豬肉品與高果糖漿產業，深深定義美國人的日常餐桌。`,
+        highlight: `光是愛荷華、伊利諾、內布拉斯加與明尼蘇達 4 個州，就貢獻了全美國近 60% 的玉米總產量。`,
+        era: `歐洲殖民前原住民已耕作迄今`,
+        keyFact: `中北 4 州囊括全美近 60% 玉米產量`,
+        annotation: { lon: -93.5, lat: 41.9, text: `愛荷華核心玉米糧倉`, sub: `4 州貢獻全美近 60% 產量` }
+      },
+      {
+        id: `rice`,
+        num: `10`,
+        zh: `大米帶`,
+        en: `Rice Belt`,
+        category: `land`,
+        categoryLabel: `稻米產區與飲食分野`,
+        color: PALETTE.d3,
+        softColor: PALETTE.d3Soft,
+        coreStates: [`Arkansas`, `Louisiana`, `Mississippi`, `Texas`],
+        extendedStates: [`California`],
+        geoText: `與北方的玉米帶相對，南方大米帶涵蓋阿肯色、路易斯安那、密西西比與德克薩斯四州；全美唯二大量種稻的另一處則是西岸的加州。`,
+        historyText: `阿肯色州憑藉平坦沖積地與充沛灌溉水源成為「大米之州」，年產約 500 萬噸居全美第一；加州年產約 200 萬噸，不到阿肯色州的一半。`,
+        cultureText: `這造就了美國超市裡有趣的飲食地理分野：阿肯色主要種植「長粒米」，煮熟後較乾鬆，適合美式燉菜或路易斯安那什錦飯（Jambalaya）；加州則專產「中粒與短粒米」，口感黏糯香甜，契合亞洲味蕾，因此亞超常見的紅國寶、黃國寶與錦米幾乎全產自加州。`,
+        highlight: `阿肯色州年產 500 萬噸大米穩坐全美冠軍，但在華人與亞洲超市貨架上，主角卻是年產 200 萬噸的加州米。`,
+        era: `南方傳統稻作 vs 西岸加州現代產區`,
+        keyFact: `阿肯色 500 萬噸（長粒乾鬆）vs 加州 200 萬噸（中短粒黏糯）`,
+        annotation: { lon: -92.3, lat: 34.7, text: `阿肯色「大米之州」500 萬噸`, sub: `對比西岸加州亞超米源 200 萬噸` }
+      }
+    ];
+
+    // ── Build Scrollytelling Steps & Quick Pills ─────────────────────────────
+    const stepsEl = document.getElementById('steps');
+    const pillsEl = document.getElementById('belt-pill-strip');
+
+    if (pillsEl) {
+      BELTS.forEach((b, idx) => {
+        const btn = document.createElement('button');
+        btn.type = `button`;
+        btn.className = `belt-chip` + (idx === 0 ? ` is-selected` : ``);
+        btn.dataset.beltIdx = idx;
+        btn.setAttribute(`onclick`, `jumpToBelt(${idx})`);
+        btn.innerHTML = `<span class="chip-dot" style="background:${b.color};"></span>${b.num} ${b.zh}`;
+        pillsEl.appendChild(btn);
+      });
+    }
+
+    if (stepsEl) {
+      BELTS.forEach((b, idx) => {
+        const stepDiv = document.createElement('div');
+        stepDiv.className = `step` + (idx === 0 ? ` is-active` : ``);
+        stepDiv.dataset.step = idx;
+        stepDiv.id = `step-${b.id}`;
+        stepDiv.innerHTML = `
+          <article class="step-card">
+            <div class="step-meta-row">
+              <span class="index-num">${b.num} / 10 · ${b.categoryLabel}</span>
+              <span class="kpi-tag">${b.era}</span>
+            </div>
+            <h3 class="step-title">${b.zh}</h3>
+            <div class="step-subtitle">${b.en}</div>
+            <ul class="step-detail-list">
+              <li class="step-detail-item">
+                <span class="step-detail-label">地理分佈</span><br>
+                ${b.geoText}
+              </li>
+              <li class="step-detail-item">
+                <span class="step-detail-label">歷史演變</span><br>
+                ${b.historyText}
+              </li>
+              <li class="step-detail-item">
+                <span class="step-detail-label">文化與飲食特色</span><br>
+                ${b.cultureText}
+              </li>
+            </ul>
+            <div class="step-highlight-box">
+              <strong>關鍵事實：</strong>${b.highlight}
+            </div>
+          </article>
+        `;
+        stepsEl.appendChild(stepDiv);
+      });
+    }
+
+    // ── D3 US Albers Vector Map Engine ───────────────────────────────────────
+    let activeBeltIdx = 0;
+    let mapPaths = null;
+    let mapFeatures = [];
+    let selectedMapState = null;
+
+    function getStateBelts(stateName) {
+      const hits = [];
+      BELTS.forEach(b => {
+        if (b.coreStates.includes(stateName)) {
+          hits.push({ belt: b, tier: `核心` });
+        } else if (b.extendedStates.includes(stateName)) {
+          hits.push({ belt: b, tier: `延伸` });
+        }
+      });
+      return hits;
+    }
+
+    function updateStateReadout(stateName) {
+      const nameEl = document.getElementById('state-readout-name');
+      const badgesEl = document.getElementById('state-readout-badges');
+      if (!nameEl || !badgesEl) return;
+
+      if (!stateName) {
+        nameEl.textContent = `移動游標或點擊任一州，查看該州重疊的所有地帶`;
+        badgesEl.innerHTML = ``;
+        return;
+      }
+
+      const zh = STATE_ZH[stateName] || stateName;
+      const hits = getStateBelts(stateName);
+      if (hits.length === 0) {
+        nameEl.innerHTML = `<strong>${zh}（${stateName}）</strong>：本篇 10 大地帶未將此州列為核心或主要延伸區`;
+        badgesEl.innerHTML = ``;
+        return;
+      }
+
+      nameEl.innerHTML = `<strong>${zh}（${stateName}）</strong>共跨越多達 <strong>${hits.length}</strong> 個地帶：`;
+      badgesEl.innerHTML = hits.map(h => {
+        return `<span class="mini-badge" style="border-left:3px solid ${h.belt.color};">${h.belt.zh}（${h.tier}）</span>`;
+      }).join('');
+    }
+
+    function renderGraphic(idx) {
+      activeBeltIdx = idx;
+      const b = BELTS[idx];
+      if (!b) return;
+
+      const idxEl = document.getElementById('map-step-idx');
+      const titleEl = document.getElementById('map-belt-title');
+      const enEl = document.getElementById('map-belt-en');
+      const catEl = document.getElementById('map-belt-category');
+      const coreSw = document.getElementById('legend-core-swatch');
+      const extSw = document.getElementById('legend-ext-swatch');
+      const otherSw = document.getElementById('legend-other-swatch');
+
+      if (idxEl) idxEl.textContent = `${b.num} / 10`;
+      if (titleEl) titleEl.textContent = b.zh;
+      if (enEl) enEl.textContent = b.en;
+      if (catEl) catEl.textContent = b.categoryLabel;
+      if (coreSw) coreSw.style.background = b.color;
+      if (extSw) extSw.style.background = b.softColor;
+      if (otherSw) otherSw.style.background = PALETTE.land;
+
+      // Sync quick pill buttons
+      document.querySelectorAll('.belt-chip').forEach((btn, i) => {
+        btn.classList.toggle('is-selected', i === idx);
+      });
+
+      // Update D3 map polygons
+      if (mapPaths) {
+        mapPaths.attr('fill', d => {
+          const name = d.properties && d.properties.name;
+          if (b.coreStates.includes(name)) return b.color;
+          if (b.extendedStates.includes(name)) return b.softColor;
+          return PALETTE.land;
+        });
+      }
+
+      // Update D3 SVG Annotation
+      const annLayer = document.getElementById('map-annotations-layer');
+      if (annLayer && window.d3 && b.annotation) {
+        const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
+        const pt = proj([b.annotation.lon, b.annotation.lat]);
+        const layer = d3.select(annLayer);
+        layer.selectAll('*').remove();
+
+        if (pt) {
+          layer.append('circle')
+            .attr('cx', pt[0]).attr('cy', pt[1]).attr('r', 5)
+            .attr('fill', PALETTE.bg).attr('stroke', PALETTE.ink).attr('stroke-width', 2);
+
+          layer.append('text')
+            .attr('x', pt[0]).attr('y', pt[1] - 14)
+            .attr('text-anchor', 'middle')
+            .attr('class', 'map-overlay-label')
+            .text(b.annotation.text);
+
+          layer.append('text')
+            .attr('x', pt[0]).attr('y', pt[1] + 20)
+            .attr('text-anchor', 'middle')
+            .attr('class', 'map-overlay-sub')
+            .text(b.annotation.sub);
+        }
+
+        // Special 36°N parallel cue for Sun Belt
+        if (b.id === `sun`) {
+          const lineCoords = d3.range(-122, -75, 2).map(lon => proj([lon, 36])).filter(Boolean);
+          if (lineCoords.length > 2) {
+            const lineGen = d3.line();
+            layer.append('path')
+              .attr('d', lineGen(lineCoords))
+              .attr('fill', 'none')
+              .attr('stroke', PALETTE.ink)
+              .attr('stroke-width', 1.5)
+              .attr('stroke-dasharray', '5 4');
+          }
+        }
+
+        // Special California vs Arkansas callout for Rice Belt
+        if (b.id === `rice`) {
+          const caPt = proj([-121.0, 38.2]);
+          if (caPt) {
+            layer.append('circle')
+              .attr('cx', caPt[0]).attr('cy', caPt[1]).attr('r', 5)
+              .attr('fill', PALETTE.d2).attr('stroke', PALETTE.ink).attr('stroke-width', 1.5);
+            layer.append('text')
+              .attr('x', caPt[0] + 10).attr('y', caPt[1] + 4)
+              .attr('class', 'map-overlay-label')
+              .text(`加州（亞超主要米源）`);
+          }
+        }
+      }
+    }
+
+    function jumpToBelt(idx) {
+      activateStep(idx);
+      const stepNodes = document.querySelectorAll('.scrolly .step');
+      if (stepNodes[idx] && window.innerWidth <= 920) {
+        stepNodes[idx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (stepNodes[idx]) {
+        stepNodes[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function activateStep(idx) {
+      const nodes = document.querySelectorAll('.scrolly .step');
+      nodes.forEach(n => n.classList.remove('is-active'));
+      if (nodes[idx]) nodes[idx].classList.add('is-active');
+      renderGraphic(idx);
+    }
+
+    function initUSMap() {
+      const svgEl = document.getElementById('us-belts-svg');
+      const statesLayer = document.getElementById('map-states-layer');
+      if (!svgEl || !statesLayer || !window.d3 || !window.topojson) {
+        renderGraphic(0);
+        return;
+      }
+
+      fetch('https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-albers-10m.json')
+        .then(res => {
+          if (!res.ok) throw new Error('Map load failed');
+          return res.json();
+        })
+        .then(topo => {
+          const geo = topojson.feature(topo, topo.objects.states);
+          mapFeatures = geo.features;
+          const path = d3.geoPath();
+
+          mapPaths = d3.select(statesLayer)
+            .selectAll('path')
+            .data(mapFeatures)
+            .join('path')
+            .attr('class', 'state-path')
+            .attr('d', path)
+            .attr('tabindex', '0')
+            .attr('aria-label', d => STATE_ZH[d.properties.name] || d.properties.name)
+            .on('mouseenter', function(event, d) {
+              d3.select(this).classed('is-hovered', true).raise();
+              updateStateReadout(d.properties.name);
+            })
+            .on('mouseleave', function() {
+              d3.select(this).classed('is-hovered', false);
+              updateStateReadout(selectedMapState);
+            })
+            .on('click', function(event, d) {
+              selectedMapState = d.properties.name;
+              updateStateReadout(selectedMapState);
+              const sel = document.getElementById('state-select');
+              if (sel && STATE_ZH[selectedMapState]) {
+                sel.value = selectedMapState;
+                onSelectState(selectedMapState);
+              }
+            })
+            .on('keydown', function(event, d) {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                selectedMapState = d.properties.name;
+                updateStateReadout(selectedMapState);
+              }
+            });
+
+          renderGraphic(activeBeltIdx);
+        })
+        .catch(() => {
+          const wrap = document.querySelector('.map-canvas-wrap');
+          if (wrap) {
+            wrap.innerHTML = `<div style="padding:2rem;text-align:center;color:var(--on-surface-variant);">向量地圖載入逾時，請重新整理頁面或使用下方「州別重疊查詢器」瀏覽各州歸屬。</div>`;
+          }
+          renderGraphic(0);
+        });
+    }
+
+    // ── Scrollytelling Engine ────────────────────────────────────────────────
+    function initScrollyEngine() {
+      renderGraphic(0);
+      const nodes = document.querySelectorAll('.scrolly .step');
+      if (nodes.length === 0) return;
+
+      if (window.scrollama) {
+        const sc = scrollama();
+        sc.setup({ step: '.scrolly .step', offset: 0.52 })
+          .onStepEnter(({ index }) => activateStep(index));
+        window.addEventListener('resize', sc.resize);
+      } else {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach(e => {
+            if (e.isIntersecting) activateStep(Number(e.target.dataset.step));
+          });
+        }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+        nodes.forEach(n => io.observe(n));
+      }
+    }
+
+    // ── Charts (Chart.js) ────────────────────────────────────────────────────
+    function initCharts() {
+      if (!window.Chart) return;
+      Chart.defaults.font.family = tok('--font-body');
+      Chart.defaults.color = PALETTE.muted;
+
+      const relCanvas = document.getElementById('religion-chart');
+      if (relCanvas) {
+        new Chart(relCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: [`福音派基督徒`, `全美不信教人口`, `18–29 歲青年不信教`],
+            datasets: [
+              {
+                label: `早期基準（2006／青年 1986）`,
+                data: [23, 16, 10],
+                backgroundColor: PALETTE.context,
+                borderRadius: 2
+              },
+              {
+                label: `2022 年調查`,
+                data: [14, 26, 38],
+                backgroundColor: [PALETTE.d4, PALETTE.d3, PALETTE.d1],
+                borderRadius: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { boxWidth: 12, padding: 14 }
+              },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `${ctx.dataset.label}：${ctx.raw}%`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                max: 45,
+                ticks: { callback: v => v + `%` },
+                grid: { color: tok('--outline-variant') }
+              },
+              x: {
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      const agCanvas = document.getElementById('agriculture-chart');
+      if (agCanvas) {
+        new Chart(agCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: [`阿肯色州（南方大米帶·長粒米）`, `加州（西岸產區·中短粒米）`],
+            datasets: [{
+              label: `年均稻米產量（萬噸）`,
+              data: [500, 200],
+              backgroundColor: [PALETTE.d3, PALETTE.d2],
+              barThickness: 40,
+              borderRadius: 2
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `約 ${ctx.raw} 萬噸／年`
+                }
+              }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                max: 600,
+                ticks: { callback: v => v + ` 萬噸` },
+                grid: { color: tok('--outline-variant') }
+              },
+              y: {
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // ── Chapter 3: State Explorer, Filterable Directory & Table ──────────────
+    function populateStateSelect() {
+      const sel = document.getElementById('state-select');
+      if (!sel) return;
+
+      const sortedStates = Object.keys(STATE_ZH).sort((a, b) => {
+        return getStateBelts(b).length - getStateBelts(a).length || a.localeCompare(b);
+      });
+
+      sortedStates.forEach(st => {
+        const count = getStateBelts(st).length;
+        const opt = document.createElement('option');
+        opt.value = st;
+        opt.textContent = `${STATE_ZH[st]} (${st}) — 跨 ${count} 個地帶`;
+        sel.appendChild(opt);
+      });
+
+      const defaultState = `Texas`;
+      sel.value = defaultState;
+      onSelectState(defaultState);
+    }
+
+    function onSelectState(stateName) {
+      const panel = document.getElementById('state-profile-panel');
+      if (!panel) return;
+      const zh = STATE_ZH[stateName] || stateName;
+      const hits = getStateBelts(stateName);
+
+      if (hits.length === 0) {
+        panel.innerHTML = `
+          <div class="state-profile-header">
+            <h3 style="font-size:1.3rem;">${zh}（${stateName}）</h3>
+            <span class="dossier-meta">未歸入主要 10 大地帶核心</span>
+          </div>
+          <p style="margin:0;color:var(--on-surface-variant);">
+            該州未出現在本次盤點的十大地帶核心或主要延伸名單中，您可以切換上方下拉選單查看德州、賓州、俄亥俄州、阿肯色州或佛蒙特州等交會熱區。
+          </p>
+        `;
+        return;
+      }
+
+      const cardsHtml = hits.map(h => `
+        <div class="figure-card" style="border-left: 4px solid ${h.belt.color};">
+          <div class="kpi-head">
+            <span class="index-num">${h.belt.num} · ${h.belt.en}</span>
+            <span class="kpi-tag">${h.tier}區域</span>
+          </div>
+          <h4 style="font-size:1.1rem;margin-bottom:0.25rem;">${h.belt.zh}</h4>
+          <p style="margin:0;font-size:0.88rem;color:var(--on-surface-variant);">${h.belt.keyFact}</p>
+        </div>
+      `).join('');
+
+      panel.innerHTML = `
+        <div class="state-profile-header">
+          <h3 style="font-size:1.35rem;">${zh}（${stateName}）地帶重疊檔案</h3>
+          <span class="dossier-pill">同時屬於 ${hits.length} 個地帶</span>
+        </div>
+        <div class="kpi-grid">${cardsHtml}</div>
+      `;
+    }
+
+    function filterDirectory(cat) {
+      document.querySelectorAll('#category-filters .filter-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.cat === cat);
+      });
+
+      const grid = document.getElementById('belt-directory-grid');
+      if (!grid) return;
+
+      const list = cat === `all` ? BELTS : BELTS.filter(b => b.category === cat);
+      grid.innerHTML = list.map(b => `
+        <article class="directory-card" style="border-top: 3px solid ${b.color};">
+          <div class="directory-card-head">
+            <span class="index-num">${b.num} · ${b.en}</span>
+            <span class="kpi-tag">${b.categoryLabel}</span>
+          </div>
+          <h4>${b.zh}</h4>
+          <p style="margin:0;font-size:0.9rem;color:var(--on-surface-variant);">${b.keyFact}</p>
+          <div style="margin-top:auto;padding-top:var(--space-xs);font-size:0.82rem;color:var(--secondary);font-weight:600;">
+            核心州份：${b.coreStates.map(s => STATE_ZH[s] || s).join('、')}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderSummaryTable() {
+      const tbody = document.getElementById('summary-table-body');
+      if (!tbody) return;
+
+      tbody.innerHTML = BELTS.map(b => `
+        <tr>
+          <td><strong>${b.num} ${b.zh}</strong><br><span class="dossier-meta">${b.en}</span></td>
+          <td>${b.coreStates.map(s => STATE_ZH[s] || s).join('、')}</td>
+          <td>${b.era}</td>
+          <td>${b.keyFact}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ── Chapter 4: Interactive Knowledge Quiz ────────────────────────────────
+    const QUIZ_DATA = [
+      {
+        q: `2020 年美國人口普查共有 7 個州因人口佔比下降而減少國會席次，除了加州之外，其餘 6 個州都位於哪一個地帶？`,
+        options: [`陽光帶（Sun Belt）`, `鐵鏽帶（Rust Belt）`, `聖經帶（Bible Belt）`, `玉米帶（Corn Belt）`],
+        answer: 1,
+        explain: `1980 年代傳統鋼鐵與汽車製造業衰退後，鐵鏽帶人口持續外流；2020 年普查減席的 7 州之中有 6 州落在鐵鏽帶。`
+      },
+      {
+        q: `二戰後促使大量美國人口南遷至「陽光帶」的關鍵生活技術革新是什麼？`,
+        options: [`高鐵與地鐵網絡全面普及`, `1960 年代起空調普及至一般民房`, `海水淡化技術成熟`, `冬季農業溫室補貼政策`],
+        answer: 1,
+        explain: `1960 年代起冷氣空調進入尋常民宅，加上州際公路建設，使南方漫長夏季不再難熬，帶動大規模南遷。`
+      },
+      {
+        q: `為什麼全美產量第一的阿肯色州（大米帶核心，年產約 500 萬噸）稻米，很少出現在北美華人或亞洲超市？`,
+        options: [`阿肯色大米全數出口至歐洲與中東`, `阿肯色種植偏乾鬆的長粒米，加州才產適合亞裔口感的中短粒米`, `阿肯色法律禁止稻米於跨州通路零售`, `華人超市多數僅在五大湖雪帶設點`],
+        answer: 1,
+        explain: `阿肯色主產長粒米，適合美式烹飪；而加州年產約 200 萬噸中短粒米，口感較黏糯，因而成為紅國寶、黃國寶與錦米等亞超品牌的產地。`
+      },
+      {
+        q: `「雪帶」（又稱霜凍帶）冬季平均降雪量高達 150 公分以上，其主要氣象成因為何？`,
+        options: [`太平洋暖濕氣流翻越落磯山脈`, `冷乾空氣經五大湖暖水面吸濕後形成「大湖效應」降雪`, `墨西哥灣颶風冬季北上轉化為暴雪`, `聖嬰現象引發的副熱帶高壓滯留`],
+        answer: 1,
+        explain: `大湖效應指寒冷乾燥空氣經過較暖的五大湖面吸收水氣，進入內陸後轉為強勁降雪，克里夫蘭便是典型代表。`
+      },
+      {
+        q: `根據 2024 年美國人口普查局數據，全美「最不愛去教堂」（75% 成年人從未或極少參加禮拜）的州是哪一州？`,
+        options: [`猶他州（Utah）`, `密西西比州（Mississippi）`, `佛蒙特州（Vermont）`, `愛荷華州（Iowa）`],
+        answer: 2,
+        explain: `新英格蘭地區如今已屬於世俗化的「不信教帶」，2024 年數據顯示佛蒙特州有多達 75% 成年人極少或從不去教堂。`
+      }
+    ];
+
+    let quizIdx = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+
+    function renderQuizQuestion() {
+      const counterEl = document.getElementById('quiz-counter');
+      const scoreEl = document.getElementById('quiz-score-badge');
+      const fillEl = document.getElementById('quiz-progress-fill');
+      const qEl = document.getElementById('quiz-question');
+      const optEl = document.getElementById('quiz-options');
+      const fbEl = document.getElementById('quiz-feedback');
+      const nextBtn = document.getElementById('quiz-next-btn');
+
+      if (!qEl || !optEl) return;
+
+      if (quizIdx >= QUIZ_DATA.length) {
+        if (counterEl) counterEl.textContent = `測驗完成`;
+        if (fillEl) fillEl.style.width = `100%`;
+        qEl.textContent = `您完成了全部 5 道題目，共答對 ${quizScore} 題！`;
+        optEl.innerHTML = ``;
+        if (fbEl) {
+          fbEl.hidden = false;
+          fbEl.innerHTML = `<strong>總結建議：</strong>您可以回到上方互動地圖，點擊任意州份比較不同地帶的重疊關係，或從州別查詢器繼續探索。`;
+        }
+        if (nextBtn) {
+          nextBtn.disabled = true;
+          nextBtn.textContent = `已完成`;
+        }
+        return;
+      }
+
+      const item = QUIZ_DATA[quizIdx];
+      quizAnswered = false;
+      if (counterEl) counterEl.textContent = `第 ${quizIdx + 1} / ${QUIZ_DATA.length} 題`;
+      if (scoreEl) scoreEl.textContent = `目前答對：${quizScore} 題`;
+      if (fillEl) fillEl.style.width = `${((quizIdx + 1) / QUIZ_DATA.length) * 100}%`;
+      qEl.textContent = item.q;
+      if (fbEl) { fbEl.hidden = true; fbEl.textContent = ``; }
+      if (nextBtn) {
+        nextBtn.disabled = true;
+        nextBtn.textContent = quizIdx === QUIZ_DATA.length - 1 ? `查看結果` : `下一題`;
+      }
+
+      optEl.innerHTML = item.options.map((optText, i) => `
+        <button type="button" class="quiz-option-btn" onclick="answerQuiz(${i})">
+          <span>${optText}</span>
+        </button>
+      `).join('');
+    }
+
+    function answerQuiz(choiceIdx) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const item = QUIZ_DATA[quizIdx];
+      const btns = document.querySelectorAll('#quiz-options .quiz-option-btn');
+      const fbEl = document.getElementById('quiz-feedback');
+      const scoreEl = document.getElementById('quiz-score-badge');
+      const nextBtn = document.getElementById('quiz-next-btn');
+
+      const isRight = choiceIdx === item.answer;
+      if (isRight) quizScore += 1;
+
+      btns.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === item.answer) btn.classList.add('is-correct');
+        else if (i === choiceIdx && !isRight) btn.classList.add('is-wrong');
+      });
+
+      if (scoreEl) scoreEl.textContent = `目前答對：${quizScore} 題`;
+      if (fbEl) {
+        fbEl.hidden = false;
+        fbEl.innerHTML = `<strong>${isRight ? '答對了！' : '差一點！'}</strong> ${item.explain}`;
+      }
+      if (nextBtn) nextBtn.disabled = false;
+    }
+
+    function nextQuizQuestion() {
+      quizIdx += 1;
+      renderQuizQuestion();
+    }
+
+    function restartQuiz() {
+      quizIdx = 0;
+      quizScore = 0;
+      renderQuizQuestion();
+    }
+
+    // ── Initialize Artifact ──────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      initScrollyEngine();
+      initUSMap();
+      initCharts();
+      populateStateSelect();
+      filterDirectory('all');
+      renderSummaryTable();
+      renderQuizQuestion();
+      if (window.lucide && window.lucide.createIcons) {
+        window.lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
